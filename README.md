@@ -8,7 +8,7 @@
 [![OpenChamber](https://img.shields.io/badge/OpenChamber-%3E%3D%202.10.0-orange)](#requirements)
 [![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-success)](#requirements)
 
-![OpenChamber TPS Meter panel](assets/panel.png)
+![OpenChamber TPS Meter panel](assets/screenshot.png)
 
 ---
 
@@ -27,8 +27,6 @@ OpenChamber'da bir sohbet açıkken sağdaki **Session** panelinde üç satırl�
 - Oturumdaki *context* toplamının kopyası değildir; projeye ait bütün oturumları (alt ajanlar, worktree'ler dahil) tarar.
 - Değerler tema renkleriyle çizilir: canlı nokta yeşil, hız vurgu rengi, grafik vurgu rengi, proje toplamı bilgi rengi. Siyah-beyaz değil, tema renklerine uyumlu ve dikkat çekicidir.
 - Panel özeti başlıkta da görünür: `24 tok/s · 16.5M project`.
-
-![OpenChamber içinde TPS Meter](assets/screenshot.png)
 
 ### Özellikler
 
