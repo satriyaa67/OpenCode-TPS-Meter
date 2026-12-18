@@ -94,6 +94,7 @@ OpenCode-TPS-Meter/
 - **Proje toplamı eksik görünüyorsa:** Toplam yalnızca `/api/session?limit=1000` ile dönen oturumları kapsar; 1000'den fazla oturumu olan çok büyük projelerde eski oturumlar listeye girmez.
 - **tokens/s değeri tahminidir:** Asıl token sayısı adım sonunda kalibre edilir; akış sırasındaki değer karakter uzunluğuna dayalı bir tahmindir.
 - **Panel sürekli "Reading…" diyorsa:** OpenChamber penceresini yenileyin veya eklentiyi kapatıp açın; servis ilk istekte yeniden başlar.
+- **Tüm eklentiler birden çalışmayı durdurdu ve `GET /api/guests` 500 dönüyorsa ("Invalid extensions store"):** `~/.config/openchamber/extensions.json` dosyasının başına BOM yazılmış olabilir (özellikle PowerShell ile düzenlendiyse). Dosyayı BOM'suz UTF-8 olarak yeniden kaydedin; ilk bayt `{` olmalı (`7B`), `EF BB BF` olmamalı.
 
 ### Lisans
 
@@ -183,6 +184,7 @@ OpenCode-TPS-Meter/
 - **Project total looks low:** the total covers sessions returned by `/api/session?limit=1000`; in very large projects with more than 1000 sessions, older sessions are not included.
 - **tokens/s is an estimate:** the true token count calibrates at step end; the value while streaming is derived from character length.
 - **Panel stays on "Reading…":** reload the OpenChamber window or toggle the extension off and on; the service restarts on the next request.
+- **All extensions suddenly stop and `GET /api/guests` returns 500 ("Invalid extensions store"):** your `~/.config/openchamber/extensions.json` may have gained a UTF-8 BOM (common after editing with PowerShell). Re-save it as UTF-8 without BOM; the first byte must be `{` (`7B`), not `EF BB BF`.
 
 ### License
 
