@@ -47,6 +47,7 @@ OpenChamber'da bir sohbet açıkken sağdaki **Session** panelinde dört satırl
    ```bash
    git clone https://github.com/satriyaa67/OpenCode-TPS-Meter.git
    ```
+   - Git kullanmadan: [Releases](https://github.com/satriyaa67/OpenCode-TPS-Meter/releases) sayfasından `OpenCode-TPS-Meter-vX.Y.Z.zip` dosyasını indirin.
 2. OpenChamber'ı açın: **Settings → Extensions → Install** (Ayarlar → Uzantılar) ve `OpenCode-TPS-Meter` klasörünü (veya ZIP dosyasını) seçin.
    - Klasörün kökünde `package.json`, `service/main.js` ve `status/index.html` bulunmalıdır.
 3. İzin penceresini onaylayın: eklenti `service` ve `opencode` yetkilerini ister.
@@ -157,6 +158,7 @@ With a chat open in OpenChamber, the **Session** info panel on the right gets a 
    ```bash
    git clone https://github.com/satriyaa67/OpenCode-TPS-Meter.git
    ```
+   - Without git: download `OpenCode-TPS-Meter-vX.Y.Z.zip` from the [Releases](https://github.com/satriyaa67/OpenCode-TPS-Meter/releases) page.
 2. In OpenChamber open **Settings → Extensions → Install** and pick the `OpenCode-TPS-Meter` folder (or the ZIP).
    - The folder root must contain `package.json`, `service/main.js` and `status/index.html`.
 3. Approve the capability prompt: the extension asks for `service` and `opencode`.
