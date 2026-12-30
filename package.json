@@ -1,7 +1,7 @@
 {
   "name": "opencode-tps-meter",
-  "version": "1.1.0",
-  "description": "Live tokens-per-second meter with 30s history and project-wide token total for OpenChamber's session info panel.",
+  "version": "1.2.0",
+  "description": "Live tokens-per-second meter with a 1-minute average, 30s history and project-wide token total for OpenChamber's session info panel.",
   "license": "MIT",
   "author": "Ersin EROL",
   "homepage": "https://github.com/satriyaa67/OpenCode-TPS-Meter#readme",
@@ -27,15 +27,12 @@
       "panel": {
         "id": "tps-meter",
         "name": "Token Speed",
-        "icon": "speed-up-line"
+        "icon": "speed-up"
       },
       "statusSection": {
-        "source": {
-          "path": "/view",
-          "interval": 1000
-        },
+        "entry": "status/index.html",
         "title": "Tokens/sec",
-        "height": 124,
+        "height": 132,
         "defaultExpanded": true
       },
       "service": {

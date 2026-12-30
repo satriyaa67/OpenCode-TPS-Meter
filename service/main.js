@@ -28,6 +28,8 @@ const FILTER_TYPES = [
 ];
 
 const CHART_SECONDS = 30;
+const AVG_SECONDS = 60;
+const KEEP_SECONDS = Math.max(CHART_SECONDS, AVG_SECONDS) + 5;
 const RATE_WINDOW_MS = 2000;
 const IDLE_AFTER_MS = 2500;
 const RECENT_KEEP_MS = 6000;
@@ -100,6 +102,7 @@ function getSession(id) {
       model: null,
       agent: null,
       buckets: new Map(),
+      firstBucketSec: 0,
       recent: [],
       ratio: globalRatio,
       current: null,
@@ -115,7 +118,7 @@ function getSession(id) {
 }
 
 function pruneSession(s, ts) {
-  const cutoffSec = Math.floor(ts / 1000) - CHART_SECONDS - 5;
+  const cutoffSec = Math.floor(ts / 1000) - KEEP_SECONDS;
   for (const sec of s.buckets.keys()) {
     if (sec < cutoffSec) s.buckets.delete(sec);
   }
@@ -194,6 +197,7 @@ function handleEvent(event) {
 
     const tokens = text.length * s.ratio;
     const sec = Math.floor(ts / 1000);
+    if (!s.firstBucketSec) s.firstBucketSec = sec;
     s.buckets.set(sec, num(s.buckets.get(sec)) + tokens);
     s.recent.push({ ts, tokens });
     pruneSession(s, ts);
@@ -261,6 +265,35 @@ function sessionRate(s, now) {
   const burstAge = Math.max(0, now - s.burstStartAt);
   const denomMs = Math.max(250, Math.min(RATE_WINDOW_MS, burstAge > 0 ? burstAge : 250));
   return tokens / (denomMs / 1000);
+}
+
+function windowTokens(s, now, seconds) {
+  const nowSec = Math.floor(now / 1000);
+  const fromSec = nowSec - seconds + 1;
+  let tokens = 0;
+  for (const [sec, v] of s.buckets) {
+    if (sec < fromSec || sec > nowSec) continue;
+    let t = num(v);
+    if (sec === nowSec && s.lastDeltaAt > 0 && now - s.lastDeltaAt <= IDLE_AFTER_MS) {
+      const elapsed = Math.max(200, now - nowSec * 1000);
+      t *= 1000 / elapsed;
+    }
+    tokens += t;
+  }
+  return tokens;
+}
+
+// Rolling average over the last 60s. A session younger than 60s divides by its own span,
+// so a fresh stream is not under-reported; once it ages past 60s the window is the full minute.
+function sessionMinuteAverage(s, now) {
+  if (!s || !s.firstBucketSec) return 0;
+  const nowSec = Math.floor(now / 1000);
+  const tokens = windowTokens(s, now, AVG_SECONDS);
+  if (tokens <= 0) return 0;
+  const fromSec = nowSec - AVG_SECONDS + 1;
+  const startSec = Math.max(fromSec, s.firstBucketSec);
+  const span = Math.max(1, nowSec - startSec + 1);
+  return tokens / span;
 }
 
 function formatRate(rate) {
@@ -499,30 +532,51 @@ async function buildView(query) {
 
   const live = rate > 0;
 
+  let avgRate = 0;
+  if (allSessions) {
+    for (const st of sessions.values()) avgRate += sessionMinuteAverage(st, now);
+  } else {
+    avgRate = sessionMinuteAverage(s, now);
+  }
+
   const chart = buildChart(s, now, allSessions);
   const shown = formatRate(rate);
+  const avgShown = formatRate(avgRate);
 
   let tooltip = 'Live output token rate over the last 2s';
+  let avgTip = 'Average output token rate over the last 60s';
   if (allSessions) {
     tooltip = 'All sessions · live rate over the last 2s';
+    avgTip = 'All sessions · average output token rate over the last 60s';
   } else if (s && s.model && s.model.id) {
     const variant = s.model.variant ? ` (${s.model.variant})` : '';
     tooltip = `${s.model.id}${variant} · live rate over the last 2s`;
+    avgTip = `${s.model.id}${variant} · average output token rate over the last 60s`;
   } else if (sessionId) {
     tooltip = live ? 'Live rate over the last 2s' : 'Waiting for stream deltas on this session';
   }
   if (tooltip.length > 200) tooltip = tooltip.slice(0, 197) + '...';
+  if (avgTip.length > 200) avgTip = avgTip.slice(0, 197) + '...';
 
   const rows = [
     {
       kind: 'line',
       id: 'tps',
       label: 'tokens/s',
-      icon: 'speed-up-line',
+      icon: 'speed-up',
       dot: live ? 'success' : 'muted',
       value: `${shown} tok/s`,
       valueTone: 'accent',
       tooltip,
+    },
+    {
+      kind: 'line',
+      id: 'avg-1m',
+      label: 'avg 1m',
+      icon: 'equalizer-2',
+      value: `${avgShown} tok/s`,
+      valueTone: 'success',
+      tooltip: avgTip,
     },
     {
       kind: 'line',
@@ -538,6 +592,7 @@ async function buildView(query) {
   ];
 
   let project = null;
+  let projectLabel = '';
   try {
     const all = await loadAllSessions(now);
     if (all) {
@@ -545,14 +600,14 @@ async function buildView(query) {
       if (ctx.projectID || ctx.dir) {
         const stats = summarizeProject(all, ctx.projectID, ctx.dir);
         project = stats;
-        const label = baseName(directory) || baseName(ctx.dir) || 'project';
-        let ptip = `${label} · ${stats.count} session${stats.count === 1 ? '' : 's'} · in ${fmtCompact(stats.input)} · out ${fmtCompact(stats.output)} · think ${fmtCompact(stats.reasoning)} · cache ${fmtCompact(stats.cache)}`;
+        projectLabel = baseName(directory) || baseName(ctx.dir) || 'project';
+        let ptip = `${projectLabel} · ${stats.count} session${stats.count === 1 ? '' : 's'} · in ${fmtCompact(stats.input)} · out ${fmtCompact(stats.output)} · think ${fmtCompact(stats.reasoning)} · cache ${fmtCompact(stats.cache)}`;
         if (ptip.length > 200) ptip = ptip.slice(0, 197) + '...';
         rows.push({
           kind: 'line',
           id: 'project-total',
           label: 'project tokens',
-          icon: 'database-2-line',
+          icon: 'database-2',
           value: `${fmtCompact(stats.total)} tok`,
           valueTone: 'info',
           tooltip: ptip,
@@ -561,11 +616,30 @@ async function buildView(query) {
     }
   } catch {}
 
-  let summary = `${shown} tok/s`;
-  if (project) summary = `${shown} tok/s · ${fmtCompact(project.total)} project`;
+  // The host clips the header summary to ~60% of the panel width (~22 chars); keep it to rate + 1m average.
+  let summary = `${shown} tok/s · 1m ${avgShown}`;
   if (summary.length > 60) summary = summary.slice(0, 60);
 
-  return { rows, summary };
+  // Structured snapshot for the status frame (status/main.js); `rows` stays for host-drawn fallback.
+  const stats = {
+    live,
+    rate: round1(rate),
+    avg1m: round1(avgRate),
+    rateText: `${shown} tok/s`,
+    avgText: `${avgShown} tok/s`,
+    tipRate: tooltip,
+    tipAvg: avgTip,
+    chart: { values: chart.values, max: chart.max },
+    project: project
+      ? {
+          label: projectLabel,
+          value: `${fmtCompact(project.total)} tok`,
+          tip: `${projectLabel} · ${project.count} session${project.count === 1 ? '' : 's'} · in ${fmtCompact(project.input)} · out ${fmtCompact(project.output)} · think ${fmtCompact(project.reasoning)} · cache ${fmtCompact(project.cache)}`.slice(0, 200),
+        }
+      : null,
+  };
+
+  return { rows, summary, stats };
 }
 
 let currentReq = null;
