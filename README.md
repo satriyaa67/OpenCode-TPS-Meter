@@ -8,7 +8,7 @@
 [![OpenChamber](https://img.shields.io/badge/OpenChamber-%3E%3D%202.10.0-orange)](#requirements)
 [![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-success)](#requirements)
 
-![OpenChamber TPS Meter panel](assets/screenshot.png)
+![OpenChamber TPS Meter status section](assets/screenshot.png)
 
 ---
 
